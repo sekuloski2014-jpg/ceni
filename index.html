@@ -695,8 +695,7 @@
                 }
               }
             ]
-          }],
-          generationConfig: { temperature: 0 }
+          }]
         };
 
         const data = await callBestGeminiModel(geminiApiKey, payload);
@@ -1187,8 +1186,6 @@
     const aiBadge = document.getElementById('aiBadge');
     const geminiKeyStatus = document.getElementById('geminiKeyStatus');
 
-    const DEFAULT_GEMINI_KEY = 'AQ.Ab8RN6JWsC6_Z96ypUqSeDahskOos8AGnU7YsTACzMFD_Nzm9w';
-
     function loadSavedGeminiKey() {
       try {
         const ls = localStorage.getItem('vnd_konverter_gemini_key');
@@ -1198,7 +1195,7 @@
         const m = document.cookie.match(/(?:^|;\s*)vnd_gemini_key=([^;]+)/);
         if (m) return decodeURIComponent(m[1]).trim();
       } catch (e) {}
-      return DEFAULT_GEMINI_KEY;
+      return '';
     }
 
     function persistGeminiKey(key) {
@@ -1266,7 +1263,7 @@
     let cachedWorkingModel = null;
 
     async function callBestGeminiModel(key, payload) {
-      const baseList = ['gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+      const baseList = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.8-flash', 'gemini-3.6-flash'];
       const candidates = cachedWorkingModel ? [cachedWorkingModel, ...baseList] : baseList;
       const uniqueCandidates = [...new Set(candidates)];
       let firstErr = null;
@@ -1338,8 +1335,7 @@
                 }
               }
             ]
-          }],
-          generationConfig: { temperature: 0 }
+          }]
         };
 
         const data = await callBestGeminiModel(geminiApiKey, payload);
