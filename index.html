@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#020617" />
+  <title>VND Конвертор — Донги во Денари и Евра</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="text"]::-webkit-inner-spin-button,
+    input[type="text"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .listening-pulse {
+      animation: pulse-ring 1.4s infinite;
+    }
+    .big-num {
+      font-size: clamp(2.85rem, 12vw, 4.75rem);
+      line-height: 1;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-[100dvh] w-full flex flex-col px-3.5 py-3.5 sm:p-5">
+
+  <!-- Password Lock Modal (for Settings: Exchange Rate & AI Key) -->
+  <div id="lockScreen" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex flex-col items-center justify-center p-6">
+    <div class="w-full max-w-xs rounded-3xl bg-slate-900 border border-slate-700 p-6 flex flex-col items-center gap-4 shadow-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-red-600 flex items-center justify-center text-xl font-black text-yellow-300 shadow-lg">₫</div>
+      <div class="text-center">
+        <h2 class="text-lg font-extrabold text-white">Подесувања (Курс и AI)</h2>
+        <p class="text-xs text-slate-400 mt-1">Внеси лозинка за пристап</p>
+      </div>
+      <input
+        id="lockPasswordInput"
+        type="password"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="••••••"
+        class="w-full bg-slate-950 border-2 border-slate-700 focus:border-amber-500 rounded-2xl px-4 py-3.5 text-center text-2xl font-extrabold tracking-[0.35em] text-white placeholder-slate-600 outline-none"
+      />
+      <p id="lockErrorText" class="hidden text-xs font-semibold text-rose-400">Погрешна лозинка</p>
+      <div class="w-full flex gap-2">
+        <button id="cancelLockBtn" type="button" class="flex-1 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-slate-300 font-bold text-sm">
+          Откажи
+        </button>
+        <button id="unlockBtn" type="button" class="flex-1 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-95 transition text-slate-950 font-extrabold text-sm">
+          Влези
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="w-full max-w-2xl mx-auto flex-1 flex flex-col gap-3">
+
+    <!-- Top Header & Exchange Rate Pill -->
+    <header class="flex items-center justify-between gap-2 px-0.5 shrink-0">
+      <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2 whitespace-nowrap">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-red-600 text-xs font-black text-yellow-300 shadow shrink-0">₫</span>
+        <span>VND Конвертор</span>
+      </h1>
+      <button id="rateBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 hover:border-slate-700 active:scale-95 transition text-[11px] sm:text-xs font-medium text-slate-300 whitespace-nowrap shrink-0">
+        <span id="rateStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+        <span id="aiBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px]">AI ✓</span>
+        <span id="rateSummaryText" class="tabular-nums">1M ₫ = 2.189 ден · 35,54 €</span>
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- BIG FIELD 1: VND -->
+    <section class="flex-1 flex flex-col justify-between rounded-2xl bg-slate-900 border-2 border-amber-500/70 p-4 sm:p-5 shadow-lg shadow-amber-950/20">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300">VND</span>
+          <span class="text-sm font-semibold text-slate-300">Виетнамски донги</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="add000Btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-bold text-amber-300 transition">+000</button>
+          <button id="clearBtn" type="button" aria-label="Исчисти" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 flex items-center justify-center text-slate-400 hover:text-white transition">✕</button>
+        </div>
+      </div>
+      <div class="flex-1 flex items-center gap-2 pt-1">
+        <input
+          id="vndInput"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          placeholder="0"
+          class="w-full min-w-0 bg-transparent big-num font-black tracking-tight text-white tabular-nums outline-none placeholder-slate-700"
+        />
+        <span class="text-3xl sm:text-4xl font-extrabold text-amber-400 shrink-0">₫</span>
+      </div>
+    </section>
+
+    <!-- BIG FIELD 2: MKD -->
+    <section class="flex-1 flex flex-col justify-between rounded-2xl bg-slate-900 border-2 border-emerald-500/60 p-4 sm:p-5 shadow-lg shadow-emerald-950/20">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">MKD</span>
+          <span class="text-sm font-semibold text-slate-300">Македонски денари</span>
+        </div>
+      </div>
+      <div class="flex-1 flex items-center gap-2 pt-1">
+        <input
+          id="mkdInput"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0,00"
+          class="w-full min-w-0 bg-transparent big-num font-black tracking-tight text-emerald-300 tabular-nums outline-none placeholder-slate-700"
+        />
+        <span class="text-2xl sm:text-3xl font-extrabold text-emerald-400 shrink-0">ден</span>
+      </div>
+    </section>
+
+    <!-- BIG FIELD 3: EUR -->
+    <section class="flex-1 flex flex-col justify-between rounded-2xl bg-slate-900 border-2 border-sky-500/60 p-4 sm:p-5 shadow-lg shadow-sky-950/20">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300">EUR</span>
+          <span class="text-sm font-semibold text-slate-300">Евра</span>
+        </div>
+      </div>
+      <div class="flex-1 flex items-center gap-2 pt-1">
+        <input
+          id="eurInput"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0,00"
+          class="w-full min-w-0 bg-transparent big-num font-black tracking-tight text-sky-300 tabular-nums outline-none placeholder-slate-700"
+        />
+        <span class="text-3xl sm:text-4xl font-extrabold text-sky-400 shrink-0">€</span>
+      </div>
+    </section>
+
+    <!-- PRIMARY ACTION 1: CAMERA / SCAN PRICE -->
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+    <button
+      id="scanBtn"
+      type="button"
+      class="w-full py-5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] transition text-slate-950 font-extrabold text-lg sm:text-xl shadow-lg shadow-amber-900/30 flex items-center justify-center gap-3 shrink-0"
+    >
+      <svg class="w-7 h-7 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+      </svg>
+      <span>СЛИКАЈ / СКЕНИРАЈ ЦЕНА</span>
+    </button>
+
+    <!-- PRIMARY ACTION 2: VOICE IN MACEDONIAN -->
+    <button
+      id="voiceBtn"
+      type="button"
+      class="w-full py-4.5 py-4 px-5 rounded-2xl bg-slate-800 hover:bg-slate-750 border border-slate-700 active:scale-[0.98] transition text-white font-bold text-base sm:text-lg shadow flex items-center justify-center gap-3 shrink-0"
+    >
+      <svg id="micIcon" class="w-6 h-6 text-rose-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+      </svg>
+      <span id="voiceBtnLabel">КАЖИ ЦЕНА (МАКЕДОНСКИ)</span>
+    </button>
+
+    <!-- Live Voice / OCR Feedback Panel (Hidden when idle) -->
+    <section id="feedbackPanel" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-3.5 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="feedbackTitle" class="text-xs font-bold uppercase tracking-wider text-slate-400">Статус</span>
+        <button id="closeFeedbackBtn" type="button" class="text-xs text-slate-500 hover:text-slate-300">Затвори</button>
+      </div>
+      <div id="ocrPreviewWrap" class="hidden flex items-center gap-3">
+        <img id="ocrThumb" alt="Скенирана цена" class="w-16 h-16 object-cover rounded-xl border border-slate-700 shrink-0" />
+        <div class="flex-1 min-w-0">
+          <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden mb-1.5">
+            <div id="ocrProgressBar" class="bg-amber-400 h-2 rounded-full transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <p id="ocrStatusText" class="text-xs text-slate-300 truncate">Подготовка...</p>
+        </div>
+        <button id="openCropBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300 shrink-0 active:scale-95 transition">
+          Сечи
+        </button>
+      </div>
+      <p id="transcriptText" class="hidden text-sm text-slate-200 bg-slate-950/70 rounded-xl px-3 py-2 border border-slate-800"></p>
+      <div id="candidateChips" class="hidden flex flex-wrap gap-2"></div>
+      <!-- Manual voice-phrase fallback if Speech API is unsupported -->
+      <div id="voiceFallbackWrap" class="hidden flex gap-2">
+        <input
+          id="voiceFallbackInput"
+          type="text"
+          placeholder="Пр: милион 365 илјади 222"
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 outline-none focus:border-amber-500"
+        />
+        <button id="voiceFallbackBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm active:scale-95 transition">Претвори</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Touch Crop Modal for Precise Price Scanning -->
+  <div id="cropModal" class="hidden fixed inset-0 z-50 bg-black/90 flex flex-col p-3 sm:p-5">
+    <div class="flex items-center justify-between mb-2 shrink-0">
+      <h2 class="text-sm sm:text-base font-bold text-white">Означи ја само цената</h2>
+      <button id="closeCropModalBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">Откажи</button>
+    </div>
+    <div class="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden rounded-2xl bg-slate-950 border border-slate-800">
+      <canvas id="cropCanvas" class="max-w-full max-h-full touch-none"></canvas>
+    </div>
+    <div class="pt-3 flex gap-2 shrink-0">
+      <button id="scanCropBtn" type="button" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base active:scale-95 transition">
+        Скенирај го означениот дел
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings Modal: Exchange Rates & Gemini AI Scanner -->
+  <div id="rateModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-700 p-5 flex flex-col gap-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white">Подесувања (Курс и AI)</h2>
+        <button id="closeRateModalBtn" type="button" class="text-slate-400 hover:text-white text-lg leading-none">✕</button>
+      </div>
+
+      <div class="text-xs text-slate-400" id="rateTimestampText">
+        Последно ажурирано: 13.12.2026
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-semibold text-slate-300">1.000.000 VND во MKD (денари)</span>
+          <input id="rateMkdInput" type="number" step="0.01" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-emerald-300 tabular-nums outline-none focus:border-emerald-500" />
+        </label>
+        <label class="flex flex-col gap-1">
+          <span class="text-xs font-semibold text-slate-300">1.000.000 VND во EUR (евра)</span>
+          <input id="rateEurInput" type="number" step="0.01" class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-sky-300 tabular-nums outline-none focus:border-sky-500" />
+        </label>
+        <label class="flex flex-col gap-1 pt-1 border-t border-slate-800">
+          <span class="text-xs font-semibold text-amber-300">Gemini AI клуч (за точно читање на ракопис и слики)</span>
+          <div class="flex gap-2">
+            <input id="geminiKeyInput" type="password" autocomplete="off" placeholder="AIza..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-600 outline-none focus:border-amber-500" />
+            <button id="testGeminiKeyBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 shrink-0 active:scale-95 transition">Тестирај</button>
+          </div>
+          <span id="geminiKeyStatus" class="text-[11px] text-slate-400">Се чува трајно во твојот телефон. Без клуч работи локалниот OCR.</span>
+        </label>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="fetchLiveRateBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+          Освежи курс
+        </button>
+        <button id="saveRateBtn" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition">
+          Зачувај
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Verified exchange rates as of 2026-12-13
+    const DEFAULT_RATES = {
+      vndToMkd: 0.0021887279,
+      vndToEur: 0.0000355438,
+      updatedAt: '13.12.2026'
+    };
+
+    let rates = { ...DEFAULT_RATES };
+    try {
+      const saved = localStorage.getItem('vnd_konverter_rates_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.vndToMkd > 0 && parsed.vndToEur > 0) {
+          rates = parsed;
+        }
+      }
+    } catch (e) {}
+
+    // DOM elements
+    const vndInput = document.getElementById('vndInput');
+    const mkdInput = document.getElementById('mkdInput');
+    const eurInput = document.getElementById('eurInput');
+    const add000Btn = document.getElementById('add000Btn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const scanBtn = document.getElementById('scanBtn');
+    const cameraInput = document.getElementById('cameraInput');
+    const voiceBtn = document.getElementById('voiceBtn');
+    const voiceBtnLabel = document.getElementById('voiceBtnLabel');
+    const micIcon = document.getElementById('micIcon');
+
+    const feedbackPanel = document.getElementById('feedbackPanel');
+    const feedbackTitle = document.getElementById('feedbackTitle');
+    const closeFeedbackBtn = document.getElementById('closeFeedbackBtn');
+    const ocrPreviewWrap = document.getElementById('ocrPreviewWrap');
+    const ocrThumb = document.getElementById('ocrThumb');
+    const ocrProgressBar = document.getElementById('ocrProgressBar');
+    const ocrStatusText = document.getElementById('ocrStatusText');
+    const transcriptText = document.getElementById('transcriptText');
+    const candidateChips = document.getElementById('candidateChips');
+    const voiceFallbackWrap = document.getElementById('voiceFallbackWrap');
+    const voiceFallbackInput = document.getElementById('voiceFallbackInput');
+    const voiceFallbackBtn = document.getElementById('voiceFallbackBtn');
+
+    const rateBtn = document.getElementById('rateBtn');
+    const rateSummaryText = document.getElementById('rateSummaryText');
+    const rateStatusDot = document.getElementById('rateStatusDot');
+    const rateModal = document.getElementById('rateModal');
+    const closeRateModalBtn = document.getElementById('closeRateModalBtn');
+    const rateTimestampText = document.getElementById('rateTimestampText');
+    const rateMkdInput = document.getElementById('rateMkdInput');
+    const rateEurInput = document.getElementById('rateEurInput');
+    const fetchLiveRateBtn = document.getElementById('fetchLiveRateBtn');
+    const saveRateBtn = document.getElementById('saveRateBtn');
+
+    let currentVnd = 0;
+
+    // Formatting helpers (Macedonian locale style: dots for thousands, comma for decimals)
+    function formatIntDots(num) {
+      if (!Number.isFinite(num) || num === 0) return '';
+      return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function formatDecimalMk(num) {
+      if (!Number.isFinite(num) || num === 0) return '';
+      const fixed = num.toFixed(2);
+      const [intPart, decPart] = fixed.split('.');
+      const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return `${formattedInt},${decPart}`;
+    }
+
+    function parseLooseNumber(str) {
+      if (!str) return 0;
+      let clean = str.trim().replace(/\s+/g, '');
+      // If both dot and comma exist, dot is thousand sep, comma is decimal
+      if (clean.includes('.') && clean.includes(',')) {
+        clean = clean.replace(/\./g, '').replace(',', '.');
+      } else if (clean.includes(',')) {
+        // Comma as decimal
+        clean = clean.replace(',', '.');
+      } else if (/^\d{1,3}(\.\d{3})+$/.test(clean)) {
+        // Dots as thousand separators
+        clean = clean.replace(/\./g, '');
+      }
+      const val = parseFloat(clean);
+      return Number.isFinite(val) && val >= 0 ? val : 0;
+    }
+
+    function updateRateSummary() {
+      const mkdPerM = Math.round(rates.vndToMkd * 1000000);
+      const eurPerM = (rates.vndToEur * 1000000).toFixed(2).replace('.', ',');
+      rateSummaryText.textContent = `1M ₫ = ${formatIntDots(mkdPerM)} ден · ${eurPerM} €`;
+      rateTimestampText.textContent = `Последно ажурирано: ${rates.updatedAt}`;
+    }
+
+    function fitNumberFont(el) {
+      const len = (el.value || el.placeholder || '').length;
+      if (len <= 7) {
+        el.style.fontSize = '';
+      } else if (len <= 9) {
+        el.style.fontSize = 'clamp(2.2rem, 9.5vw, 3.8rem)';
+      } else if (len <= 11) {
+        el.style.fontSize = 'clamp(1.85rem, 8vw, 3.1rem)';
+      } else {
+        el.style.fontSize = 'clamp(1.5rem, 6.5vw, 2.5rem)';
+      }
+    }
+
+    function fitAllFonts() {
+      fitNumberFont(vndInput);
+      fitNumberFont(mkdInput);
+      fitNumberFont(eurInput);
+    }
+
+    function syncFromVnd(vndVal, skipSourceFormat = false) {
+      currentVnd = Math.max(0, Math.round(vndVal || 0));
+      if (!skipSourceFormat) {
+        vndInput.value = currentVnd > 0 ? formatIntDots(currentVnd) : '';
+      }
+      if (currentVnd === 0) {
+        mkdInput.value = '';
+        eurInput.value = '';
+      } else {
+        mkdInput.value = formatDecimalMk(currentVnd * rates.vndToMkd);
+        eurInput.value = formatDecimalMk(currentVnd * rates.vndToEur);
+      }
+      fitAllFonts();
+    }
+
+    function syncFromMkd(mkdVal) {
+      const vnd = mkdVal > 0 ? Math.round(mkdVal / rates.vndToMkd) : 0;
+      currentVnd = vnd;
+      vndInput.value = vnd > 0 ? formatIntDots(vnd) : '';
+      eurInput.value = vnd > 0 ? formatDecimalMk(vnd * rates.vndToEur) : '';
+      fitAllFonts();
+    }
+
+    function syncFromEur(eurVal) {
+      const vnd = eurVal > 0 ? Math.round(eurVal / rates.vndToEur) : 0;
+      currentVnd = vnd;
+      vndInput.value = vnd > 0 ? formatIntDots(vnd) : '';
+      mkdInput.value = vnd > 0 ? formatDecimalMk(vnd * rates.vndToMkd) : '';
+      fitAllFonts();
+    }
+
+    // Input event listeners (real-time sync)
+    vndInput.addEventListener('input', () => {
+      const rawDigits = vndInput.value.replace(/[^\d]/g, '');
+      const val = rawDigits ? parseInt(rawDigits, 10) : 0;
+      syncFromVnd(val, true);
+    });
+    vndInput.addEventListener('blur', () => {
+      vndInput.value = currentVnd > 0 ? formatIntDots(currentVnd) : '';
+    });
+    vndInput.addEventListener('focus', () => {
+      vndInput.value = currentVnd > 0 ? String(currentVnd) : '';
+    });
+
+    mkdInput.addEventListener('input', () => {
+      const val = parseLooseNumber(mkdInput.value);
+      syncFromMkd(val);
+    });
+    mkdInput.addEventListener('blur', () => {
+      mkdInput.value = currentVnd > 0 ? formatDecimalMk(currentVnd * rates.vndToMkd) : '';
+    });
+
+    eurInput.addEventListener('input', () => {
+      const val = parseLooseNumber(eurInput.value);
+      syncFromEur(val);
+    });
+    eurInput.addEventListener('blur', () => {
+      eurInput.value = currentVnd > 0 ? formatDecimalMk(currentVnd * rates.vndToEur) : '';
+    });
+
+    add000Btn.addEventListener('click', () => {
+      const base = currentVnd > 0 ? currentVnd : 0;
+      syncFromVnd(base * 1000);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      syncFromVnd(0);
+      vndInput.focus();
+    });
+
+    // =========================================================================
+    // MACEDONIAN SPOKEN NUMBER PARSER
+    // Handles: "милион 365 илјади 222", "триста шеесет и пет илјади",
+    // "два милиони и петсто илјади", "пола милион", "1 365 222", etc.
+    // =========================================================================
+    const MK_UNITS = {
+      'нула': 0,
+      'еден': 1, 'една': 1, 'едно': 1,
+      'два': 2, 'две': 2,
+      'три': 3,
+      'четири': 4,
+      'пет': 5,
+      'шест': 6,
+      'седум': 7,
+      'осум': 8,
+      'девет': 9
+    };
+    const MK_TEENS = {
+      'десет': 10,
+      'единаесет': 11, 'единајсет': 11,
+      'дванаесет': 12, 'дванајсет': 12,
+      'тринаесет': 13, 'тринајсет': 13,
+      'четиринаесет': 14, 'четиринајсет': 14,
+      'петнаесет': 15, 'петнајсет': 15,
+      'шеснаесет': 16, 'шеснајсет': 16,
+      'седумнаесет': 17, 'седумнајсет': 17,
+      'осумнаесет': 18, 'осумнајсет': 18,
+      'деветнаесет': 19, 'деветнајсет': 19
+    };
+    const MK_TENS = {
+      'дваесет': 20, 'дваес': 20,
+      'триесет': 30, 'триес': 30,
+      'четириесет': 40, 'четиресет': 40, 'четирес': 40,
+      'педесет': 50, 'педес': 50,
+      'шеесет': 60, 'шеес': 60,
+      'седумдесет': 70, 'седумдес': 70,
+      'осумдесет': 80, 'осумдес': 80,
+      'деведесет': 90, 'деведес': 90
+    };
+    const MK_HUNDREDS = {
+      'сто': 100, 'стотина': 100,
+      'двесте': 200, 'двеста': 200,
+      'триста': 300,
+      'четиристотини': 400, 'четиристо': 400,
+      'петстотини': 500, 'петсто': 500, 'петстотињи': 500,
+      'шестотини': 600, 'шесто': 600,
+      'седумстотини': 700, 'седумсто': 700,
+      'осумстотини': 800, 'осумсто': 800,
+      'деветстотини': 900, 'деветсто': 900
+    };
+    const MK_SCALES = {
+      'илјада': 1000, 'илјади': 1000, 'иљада': 1000, 'иљади': 1000,
+      'милион': 1000000, 'милиони': 1000000,
+      'милијарда': 1000000000, 'милијарди': 1000000000
+    };
+
+    function parseMacedonianNumber(rawText) {
+      if (!rawText || typeof rawText !== 'string') return null;
+
+      let text = rawText.toLowerCase().trim();
+      // Join space-separated 3-digit groups like "1 365 222" -> "1365222"
+      text = text.replace(/(\d{1,3}(?:\s+\d{3})+)/g, m => m.replace(/\s+/g, ''));
+      // Remove dots/commas inside thousand-grouped digits like "1.365.222" -> "1365222"
+      text = text.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1');
+      // Replace remaining punctuation with spaces (except decimal comma/dot before 1-2 digits)
+      text = text.replace(/[^\p{L}\p{N}.,\s]/gu, ' ');
+
+      const tokens = text.split(/\s+/).filter(Boolean);
+      let total = 0;
+      let current = 0;
+      let hasNumber = false;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+
+        if (tok === 'и' || tok === 'донг' || tok === 'донги' || tok === 'виетнамски' || tok === 'цена') {
+          continue;
+        }
+
+        // "пола" / "пол" (half)
+        if (tok === 'пола' || tok === 'пол') {
+          if (current > 0) {
+            current += 0.5;
+          } else {
+            current = 0.5;
+          }
+          hasNumber = true;
+          continue;
+        }
+
+        // Shorthand like "350к" / "350k" / "1.5м" / "1,5m"
+        const kMatch = tok.match(/^(\d+(?:[.,]\d+)?)[кk]$/);
+        if (kMatch) {
+          current += parseFloat(kMatch[1].replace(',', '.')) * 1000;
+          hasNumber = true;
+          continue;
+        }
+        const mMatch = tok.match(/^(\d+(?:[.,]\d+)?)[мm]$/);
+        if (mMatch) {
+          current += parseFloat(mMatch[1].replace(',', '.')) * 1000000;
+          hasNumber = true;
+          continue;
+        }
+
+        // Pure numeric token
+        if (/^\d+(?:[.,]\d+)?$/.test(tok)) {
+          current += parseFloat(tok.replace(',', '.'));
+          hasNumber = true;
+          continue;
+        }
+
+        if (tok in MK_UNITS) {
+          current += MK_UNITS[tok];
+          hasNumber = true;
+          continue;
+        }
+        if (tok in MK_TEENS) {
+          current += MK_TEENS[tok];
+          hasNumber = true;
+          continue;
+        }
+        if (tok in MK_TENS) {
+          current += MK_TENS[tok];
+          hasNumber = true;
+          continue;
+        }
+        if (tok in MK_HUNDREDS) {
+          current += MK_HUNDREDS[tok];
+          hasNumber = true;
+          continue;
+        }
+        if (tok in MK_SCALES) {
+          const scale = MK_SCALES[tok];
+          const multiplier = current === 0 ? 1 : current;
+          total += multiplier * scale;
+          current = 0;
+          hasNumber = true;
+          continue;
+        }
+      }
+
+      if (!hasNumber) return null;
+      return Math.round(total + current);
+    }
+
+    // =========================================================================
+    // VOICE RECOGNITION (GEMINI AI AUDIO + BROWSER SPEECH FALLBACK)
+    // =========================================================================
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let activeMediaStream = null;
+    let autoStopTimer = null;
+
+    function showFeedback(title) {
+      feedbackPanel.classList.remove('hidden');
+      feedbackTitle.textContent = title;
+    }
+
+    function hideAllFeedbackBodies() {
+      ocrPreviewWrap.classList.add('hidden');
+      transcriptText.classList.add('hidden');
+      candidateChips.classList.add('hidden');
+      voiceFallbackWrap.classList.add('hidden');
+    }
+
+    function stopMediaTracks() {
+      if (autoStopTimer) {
+        clearTimeout(autoStopTimer);
+        autoStopTimer = null;
+      }
+      if (activeMediaStream) {
+        activeMediaStream.getTracks().forEach(t => t.stop());
+        activeMediaStream = null;
+      }
+    }
+
+    closeFeedbackBtn.addEventListener('click', () => {
+      if (isListening && recognition) {
+        recognition.stop();
+      }
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+      }
+      stopMediaTracks();
+      feedbackPanel.classList.add('hidden');
+    });
+
+    function setListeningUI(active, customLabel = null) {
+      isListening = active;
+      if (active) {
+        voiceBtn.classList.add('listening-pulse', 'bg-rose-950/70', 'border-rose-500');
+        voiceBtn.classList.remove('bg-slate-800', 'border-slate-700');
+        voiceBtnLabel.textContent = customLabel || 'СЛУШАМ... ПРИТИСНИ ЗА КРАЈ';
+        micIcon.classList.add('text-rose-300');
+      } else {
+        voiceBtn.classList.remove('listening-pulse', 'bg-rose-950/70', 'border-rose-500');
+        voiceBtn.classList.add('bg-slate-800', 'border-slate-700');
+        voiceBtnLabel.textContent = 'КАЖИ ЦЕНА (МАКЕДОНСКИ)';
+        micIcon.classList.remove('text-rose-300');
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const res = reader.result || '';
+          resolve(String(res).split(',')[1] || '');
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function sendAudioToGemini(blob, mimeType) {
+      showFeedback('AI го слуша гласот...');
+      transcriptText.classList.remove('hidden');
+      transcriptText.textContent = 'Gemini AI го претвора кажаниот број...';
+
+      try {
+        const base64Audio = await blobToBase64(blob);
+        const cleanMime = (mimeType || 'audio/webm').split(';')[0] || 'audio/webm';
+        const payload = {
+          contents: [{
+            parts: [
+              {
+                text: 'Listen carefully to the spoken Macedonian number (a price in Vietnamese Dong, e.g. "милион 365 илјади 222" = 1365222, "пола милион" = 500000, "триста илјади" = 300000). Reply ONLY with the integer digits of the number (no dots, commas, spaces, or words).'
+              },
+              {
+                inline_data: {
+                  mime_type: cleanMime,
+                  data: base64Audio
+                }
+              }
+            ]
+          }],
+          generationConfig: { temperature: 0 }
+        };
+
+        const data = await callBestGeminiModel(geminiApiKey, payload);
+        const aiText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
+        let num = parseInt(aiText.replace(/[^\d]/g, ''), 10);
+        if (!Number.isFinite(num) || num <= 0) {
+          const fallbackParsed = parseMacedonianNumber(aiText);
+          if (fallbackParsed !== null && fallbackParsed > 0) num = fallbackParsed;
+        }
+
+        if (Number.isFinite(num) && num > 0) {
+          syncFromVnd(num);
+          feedbackTitle.textContent = `AI слушна: ${formatIntDots(num)} ₫`;
+          transcriptText.textContent = `Точно препознаено со AI: ${formatIntDots(num)} ₫`;
+        } else {
+          feedbackTitle.textContent = 'AI не препозна број';
+          transcriptText.textContent = `Обиди се повторно појасно. (Одговор: ${aiText.slice(0, 40)})`;
+        }
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'Грешка';
+        feedbackTitle.textContent = 'AI гласовна грешка';
+        transcriptText.textContent = `Грешка: ${msg}. Можеш да напишеш подолу:`;
+        voiceFallbackWrap.classList.remove('hidden');
+      }
+    }
+
+    async function startGeminiVoice() {
+      if (isListening && mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+
+      try {
+        activeMediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(activeMediaStream);
+
+        hideAllFeedbackBodies();
+        showFeedback('AI слуша на македонски...');
+        transcriptText.classList.remove('hidden');
+        transcriptText.textContent = 'Зборувај (на пр. „милион 365 илјади 222“), па притисни пак за крај.';
+        setListeningUI(true, 'СЛУШАМ... ПРИТИСНИ КОГА ЌЕ ЗАВРШИШ');
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          setListeningUI(false);
+          const mime = mediaRecorder.mimeType || 'audio/webm';
+          stopMediaTracks();
+          const blob = new Blob(audioChunks, { type: mime });
+          if (blob.size > 0) {
+            await sendAudioToGemini(blob, mime);
+          } else {
+            feedbackTitle.textContent = 'Не снимив звук';
+            transcriptText.textContent = 'Обиди се повторно.';
+          }
+        };
+
+        mediaRecorder.start();
+        autoStopTimer = setTimeout(() => {
+          if (mediaRecorder && mediaRecorder.state === 'recording') {
+            mediaRecorder.stop();
+          }
+        }, 12000);
+      } catch (err) {
+        stopMediaTracks();
+        setListeningUI(false);
+        startBrowserSpeechFallback();
+      }
+    }
+
+    function startBrowserSpeechFallback() {
+      if (!SpeechRecognition) {
+        hideAllFeedbackBodies();
+        showFeedback('Гласовен внес (тест/текст)');
+        transcriptText.classList.remove('hidden');
+        transcriptText.textContent = 'Нема пристап до микрофон овде. Внеси говорна фраза подолу:';
+        voiceFallbackWrap.classList.remove('hidden');
+        voiceFallbackInput.focus();
+        return;
+      }
+
+      if (isListening && recognition) {
+        recognition.stop();
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = 'mk-MK';
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+
+      hideAllFeedbackBodies();
+      showFeedback('Слушам на македонски...');
+      transcriptText.classList.remove('hidden');
+      transcriptText.textContent = 'Зборувајте... (на пр. „милион 365 илјади 222“)';
+      setListeningUI(true, 'СЛУШАМ... КАЖИ ЈА ЦЕНАТА');
+
+      let finalTranscript = '';
+
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += piece + ' ';
+          } else {
+            interim += piece;
+          }
+        }
+        const combined = (finalTranscript + interim).trim();
+        transcriptText.textContent = `„${combined}“`;
+        const parsed = parseMacedonianNumber(combined);
+        if (parsed !== null && parsed > 0) {
+          syncFromVnd(parsed);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setListeningUI(false);
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          transcriptText.textContent = 'Нема дозвола за микрофон. Можеш да ја напишеш фразата подолу:';
+          voiceFallbackWrap.classList.remove('hidden');
+        } else if (event.error === 'no-speech') {
+          transcriptText.textContent = 'Не слушнав број. Обиди се повторно.';
+        } else {
+          transcriptText.textContent = `Грешка со микрофон (${event.error}). Внеси фраза подолу:`;
+          voiceFallbackWrap.classList.remove('hidden');
+        }
+      };
+
+      recognition.onend = () => {
+        setListeningUI(false);
+        if (finalTranscript.trim()) {
+          const parsed = parseMacedonianNumber(finalTranscript);
+          if (parsed !== null && parsed > 0) {
+            syncFromVnd(parsed);
+            feedbackTitle.textContent = `Препознаено: ${formatIntDots(parsed)} ₫`;
+          } else {
+            feedbackTitle.textContent = 'Не препознав број — обиди се повторно';
+          }
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (err) {
+        setListeningUI(false);
+        transcriptText.textContent = 'Микрофонот не може да се стартува овде. Внеси фраза подолу:';
+        voiceFallbackWrap.classList.remove('hidden');
+      }
+    }
+
+    voiceBtn.addEventListener('click', () => {
+      if (geminiApiKey && geminiApiKey.trim().length > 10 && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
+        startGeminiVoice();
+      } else {
+        startBrowserSpeechFallback();
+      }
+    });
+
+    voiceFallbackBtn.addEventListener('click', () => {
+      const val = voiceFallbackInput.value.trim();
+      if (!val) return;
+      const parsed = parseMacedonianNumber(val);
+      if (parsed !== null && parsed > 0) {
+        syncFromVnd(parsed);
+        feedbackTitle.textContent = `Препознаено: ${formatIntDots(parsed)} ₫`;
+        transcriptText.textContent = `„${val}“ → ${formatIntDots(parsed)} ₫`;
+      } else {
+        feedbackTitle.textContent = 'Не препознав број во текстот';
+      }
+    });
+
+    // =========================================================================
+    // CAMERA / PHOTO OCR (Tesseract.js + Vietnamese Price Extractor)
+    // =========================================================================
+    function extractVietnamesePrices(ocrText) {
+      if (!ocrText) return [];
+      // Clean common OCR confusions inside digit sequences
+      let cleaned = ocrText
+        .replace(/(?<=\d)[Oo](?=\d)/g, '0')
+        .replace(/(?<=\d)[lI|](?=\d)/g, '1')
+        .replace(/(\d)\s+(?=\d{3}\b)/g, '$1');
+
+      const candidates = new Set();
+
+      // Pattern 1: k / K shorthand (e.g. 350K, 55k, 1.5K)
+      const kRegex = /(\d+(?:[.,]\d+)?)\s*[kK]\b/g;
+      let m;
+      while ((m = kRegex.exec(cleaned)) !== null) {
+        const num = Math.round(parseFloat(m[1].replace(',', '.')) * 1000);
+        if (num >= 1000 && num <= 1000000000) candidates.add(num);
+      }
+
+      // Pattern 2: M shorthand (e.g. 1.5M)
+      const mRegex = /(\d+(?:[.,]\d+)?)\s*[mM]\b/g;
+      while ((m = mRegex.exec(cleaned)) !== null) {
+        const num = Math.round(parseFloat(m[1].replace(',', '.')) * 1000000);
+        if (num >= 100000 && num <= 1000000000) candidates.add(num);
+      }
+
+      // Pattern 3: Standard VND grouped numbers (e.g. 1.365.222, 1036 932, 250,000, 50000)
+      const numRegex = /\b\d{1,4}(?:[.,\s]\d{3})+\b|\b\d{4,9}\b/g;
+      while ((m = numRegex.exec(cleaned)) !== null) {
+        const digitsOnly = m[0].replace(/[.,\s]/g, '');
+        const num = parseInt(digitsOnly, 10);
+        if (num >= 1000 && num <= 1000000000) candidates.add(num);
+      }
+
+      // Sort descending so primary VND price is first (prices in Vietnam are large numbers)
+      return Array.from(candidates).sort((a, b) => b - a);
+    }
+
+    function preprocessCanvasForOcr(srcCanvas) {
+      const w = srcCanvas.width;
+      const h = srcCanvas.height;
+      const ctx = srcCanvas.getContext('2d');
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      // 1. Grayscale
+      const gray = new Uint8Array(w * h);
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        gray[p] = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      }
+
+      // 2. 2D Integral image for fast local adaptive thresholding (eliminates shadows!)
+      const integral = new Float64Array((w + 1) * (h + 1));
+      for (let y = 1; y <= h; y++) {
+        let rowSum = 0;
+        const gRow = (y - 1) * w;
+        const iRow = y * (w + 1);
+        const iPrev = (y - 1) * (w + 1);
+        for (let x = 1; x <= w; x++) {
+          rowSum += gray[gRow + (x - 1)];
+          integral[iRow + x] = integral[iPrev + x] + rowSum;
+        }
+      }
+
+      const radius = Math.max(12, Math.round(Math.min(w, h) * 0.035));
+      const binary = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) {
+        const y1 = Math.max(0, y - radius);
+        const y2 = Math.min(h - 1, y + radius);
+        for (let x = 0; x < w; x++) {
+          const x1 = Math.max(0, x - radius);
+          const x2 = Math.min(w - 1, x + radius);
+          const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+          const sum =
+            integral[(y2 + 1) * (w + 1) + (x2 + 1)] -
+            integral[y1 * (w + 1) + (x2 + 1)] -
+            integral[(y2 + 1) * (w + 1) + x1] +
+            integral[y1 * (w + 1) + x1];
+          const localMean = sum / count;
+          const idx = y * w + x;
+          // Pixel is ink (0) if significantly darker than local neighborhood
+          binary[idx] = gray[idx] < localMean - 14 ? 0 : 255;
+        }
+      }
+
+      // 3. Write clean adaptive-thresholded image
+      for (let p = 0; p < w * h; p++) {
+        const val = binary[p];
+        const o = p * 4;
+        d[o] = d[o + 1] = d[o + 2] = val;
+        d[o + 3] = 255;
+      }
+
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = w;
+      outCanvas.height = h;
+      outCanvas.getContext('2d').putImageData(imgData, 0, 0);
+      return outCanvas.toDataURL('image/png');
+    }
+
+    function fileToScaledCanvas(file, cropRect = null) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          const sx = cropRect ? Math.round(cropRect.x * img.width) : 0;
+          const sy = cropRect ? Math.round(cropRect.y * img.height) : 0;
+          const sw = cropRect ? Math.max(20, Math.round(cropRect.w * img.width)) : img.width;
+          const sh = cropRect ? Math.max(20, Math.round(cropRect.h * img.height)) : img.height;
+
+          const maxW = 1400;
+          const scale = sw > maxW ? maxW / sw : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(sw * scale);
+          canvas.height = Math.round(sh * scale);
+          canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
+          resolve(canvas);
+        };
+        img.onerror = (err) => {
+          URL.revokeObjectURL(url);
+          reject(err);
+        };
+        img.src = url;
+      });
+    }
+
+    let lastScannedFile = null;
+    const openCropBtn = document.getElementById('openCropBtn');
+    const cropModal = document.getElementById('cropModal');
+    const closeCropModalBtn = document.getElementById('closeCropModalBtn');
+    const cropCanvas = document.getElementById('cropCanvas');
+    const scanCropBtn = document.getElementById('scanCropBtn');
+
+    let cropImg = null;
+    let cropBox = { x: 0.12, y: 0.2, w: 0.76, h: 0.35 };
+    let draggingCrop = false;
+    let dragStart = { x: 0, y: 0 };
+
+    function drawCropOverlay() {
+      if (!cropImg) return;
+      const ctx = cropCanvas.getContext('2d');
+      const w = cropCanvas.width;
+      const h = cropCanvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(cropImg, 0, 0, w, h);
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fillRect(0, 0, w, h);
+
+      const rx = cropBox.x * w;
+      const ry = cropBox.y * h;
+      const rw = cropBox.w * w;
+      const rh = cropBox.h * h;
+
+      ctx.drawImage(cropImg, cropBox.x * cropImg.width, cropBox.y * cropImg.height, cropBox.w * cropImg.width, cropBox.h * cropImg.height, rx, ry, rw, rh);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    function getCanvasPoint(e) {
+      const rect = cropCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+        y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+      };
+    }
+
+    cropCanvas.addEventListener('pointerdown', (e) => {
+      draggingCrop = true;
+      dragStart = getCanvasPoint(e);
+      cropBox = { x: dragStart.x, y: dragStart.y, w: 0.02, h: 0.02 };
+      drawCropOverlay();
+    });
+    cropCanvas.addEventListener('pointermove', (e) => {
+      if (!draggingCrop) return;
+      const pt = getCanvasPoint(e);
+      cropBox = {
+        x: Math.min(dragStart.x, pt.x),
+        y: Math.min(dragStart.y, pt.y),
+        w: Math.max(0.05, Math.abs(pt.x - dragStart.x)),
+        h: Math.max(0.05, Math.abs(pt.y - dragStart.y))
+      };
+      drawCropOverlay();
+    });
+    cropCanvas.addEventListener('pointerup', () => { draggingCrop = false; });
+
+    openCropBtn.addEventListener('click', () => {
+      if (lastScannedFile) openCropModalForFile(lastScannedFile);
+    });
+
+    closeCropModalBtn.addEventListener('click', () => {
+      cropModal.classList.add('hidden');
+    });
+
+    scanCropBtn.addEventListener('click', async () => {
+      cropModal.classList.add('hidden');
+      if (!lastScannedFile) return;
+      // Add safety padding around the finger-drawn box so edge digits are never clipped
+      const padX = Math.max(0.06, cropBox.w * 0.12);
+      const padY = Math.max(0.04, cropBox.h * 0.12);
+      const x1 = Math.max(0, cropBox.x - padX);
+      const y1 = Math.max(0, cropBox.y - padY);
+      const x2 = Math.min(1, cropBox.x + cropBox.w + padX);
+      const y2 = Math.min(1, cropBox.y + cropBox.h + padY);
+      const paddedBox = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+
+      if (geminiApiKey && geminiApiKey.trim().length > 10) {
+        await runGeminiVisionScan(lastScannedFile, paddedBox);
+      } else {
+        await runOcrOnFile(lastScannedFile, paddedBox);
+      }
+    });
+
+    async function runOcrOnFile(file, cropRect = null) {
+      hideAllFeedbackBodies();
+      showFeedback('Скенирање на цена...');
+      ocrPreviewWrap.classList.remove('hidden');
+      openCropBtn.classList.remove('hidden');
+      ocrProgressBar.style.width = '10%';
+      ocrStatusText.textContent = 'Се чистат сенките...';
+
+      try {
+        const scaledCanvas = await fileToScaledCanvas(file, cropRect);
+        ocrThumb.src = scaledCanvas.toDataURL('image/jpeg', 0.7);
+        const processedDataUrl = preprocessCanvasForOcr(scaledCanvas);
+
+        if (typeof Tesseract === 'undefined') {
+          throw new Error('OCR библиотеката не е вчитана');
+        }
+
+        const worker = await Tesseract.createWorker('eng', 1, {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const pct = Math.max(15, Math.round(m.progress * 100));
+              ocrProgressBar.style.width = `${pct}%`;
+              ocrStatusText.textContent = `Читање на бројки... ${pct}%`;
+            }
+          }
+        });
+        await worker.setParameters({
+          tessedit_char_whitelist: '0123456789.,kKmM ',
+          tessedit_pageseg_mode: '6'
+        });
+        const result = await worker.recognize(processedDataUrl);
+        await worker.terminate();
+
+        ocrProgressBar.style.width = '100%';
+        const rawText = (result && result.data && result.data.text) ? result.data.text : '';
+        const prices = extractVietnamesePrices(rawText);
+
+        if (prices.length > 0) {
+          syncFromVnd(prices[0]);
+          feedbackTitle.textContent = `Скенирано: ${formatIntDots(prices[0])} ₫`;
+          ocrStatusText.textContent = `Пронајдена цена: ${formatIntDots(prices[0])} ₫`;
+
+          if (prices.length > 1) {
+            candidateChips.innerHTML = '';
+            candidateChips.classList.remove('hidden');
+            prices.slice(0, 6).forEach((p) => {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-xs font-bold text-amber-300 transition tabular-nums';
+              chip.textContent = `${formatIntDots(p)} ₫`;
+              chip.addEventListener('click', () => {
+                syncFromVnd(p);
+                feedbackTitle.textContent = `Избрано: ${formatIntDots(p)} ₫`;
+              });
+              candidateChips.appendChild(chip);
+            });
+          }
+        } else {
+          feedbackTitle.textContent = 'Не пронајдов цена';
+          ocrStatusText.textContent = 'Кликни „Сечи“ и означи ја само цената.';
+        }
+      } catch (err) {
+        feedbackTitle.textContent = 'Грешка при скенирање';
+        ocrStatusText.textContent = 'Провери интернет или внеси рачно.';
+      }
+    }
+
+    scanBtn.addEventListener('click', () => {
+      cameraInput.value = '';
+      cameraInput.click();
+    });
+
+    function openCropModalForFile(file) {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        cropImg = img;
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        cropCanvas.width = Math.round(img.width * scale);
+        cropCanvas.height = Math.round(img.height * scale);
+        cropBox = { x: 0.1, y: 0.30, w: 0.8, h: 0.28 };
+        cropModal.classList.remove('hidden');
+        drawCropOverlay();
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    const geminiKeyInput = document.getElementById('geminiKeyInput');
+    const aiBadge = document.getElementById('aiBadge');
+    const geminiKeyStatus = document.getElementById('geminiKeyStatus');
+
+    function loadSavedGeminiKey() {
+      try {
+        const ls = localStorage.getItem('vnd_konverter_gemini_key');
+        if (ls && ls.trim()) return ls.trim();
+      } catch (e) {}
+      try {
+        const m = document.cookie.match(/(?:^|;\s*)vnd_gemini_key=([^;]+)/);
+        if (m) return decodeURIComponent(m[1]).trim();
+      } catch (e) {}
+      return '';
+    }
+
+    function persistGeminiKey(key) {
+      try {
+        localStorage.setItem('vnd_konverter_gemini_key', key);
+      } catch (e) {}
+      try {
+        document.cookie = `vnd_gemini_key=${encodeURIComponent(key)}; max-age=31536000; path=/; SameSite=Lax`;
+      } catch (e) {}
+    }
+
+    function updateAiStatusUI() {
+      const active = Boolean(geminiApiKey && geminiApiKey.length > 10);
+      if (active) {
+        aiBadge.classList.remove('hidden');
+        geminiKeyStatus.textContent = '✓ Клучот е зачуван — Gemini AI скенерот е активен.';
+        geminiKeyStatus.className = 'text-[11px] text-emerald-400 font-semibold';
+      } else {
+        aiBadge.classList.add('hidden');
+        geminiKeyStatus.textContent = 'Се чува трајно во твојот телефон. Без клуч работи локалниот OCR.';
+        geminiKeyStatus.className = 'text-[11px] text-slate-400';
+      }
+    }
+
+    let geminiApiKey = loadSavedGeminiKey();
+    updateAiStatusUI();
+
+    function canvasToBase64Jpeg(canvas) {
+      return canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
+    }
+
+    async function callGeminiModel(model, key, payload) {
+      const cleanModel = model.replace(/^models\//, '');
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error((data && data.error && data.error.message) || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function callBestGeminiModel(key, payload) {
+      const candidates = ['gemini-3.8-flash', 'gemini-2.5-flash'];
+      let lastErr = null;
+      for (const m of candidates) {
+        try {
+          return await callGeminiModel(m, key, payload);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      // Auto-discover active flash model from API if hardcoded names change
+      try {
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        const listData = await listRes.json();
+        if (listData && Array.isArray(listData.models)) {
+          const flash = listData.models.find(m =>
+            m.name && m.name.includes('flash') &&
+            Array.isArray(m.supportedGenerationMethods) &&
+            m.supportedGenerationMethods.includes('generateContent')
+          );
+          if (flash) {
+            return await callGeminiModel(flash.name, key, payload);
+          }
+        }
+      } catch (e) {}
+      throw lastErr || new Error('Нема достапен Gemini модел');
+    }
+
+    async function runGeminiVisionScan(file, cropRect = null) {
+      hideAllFeedbackBodies();
+      showFeedback('AI скенирање (Gemini)...');
+      ocrPreviewWrap.classList.remove('hidden');
+      openCropBtn.classList.remove('hidden');
+      ocrProgressBar.style.width = '45%';
+      ocrStatusText.textContent = 'AI ја чита цената од означениот дел...';
+
+      try {
+        const scaledCanvas = await fileToScaledCanvas(file, cropRect);
+        ocrThumb.src = scaledCanvas.toDataURL('image/jpeg', 0.7);
+        const base64Data = canvasToBase64Jpeg(scaledCanvas);
+
+        const payload = {
+          contents: [{
+            parts: [
+              {
+                text: 'Extract the Vietnamese Dong (VND) price from this image (printed or handwritten). Convert k/K to thousands (e.g. 350k = 350000) and M to millions. Reply ONLY with the integer digits of the price (no dots, commas, spaces, or currency symbols). If multiple distinct prices appear, return them comma-separated with the main price first.'
+              },
+              {
+                inline_data: {
+                  mime_type: 'image/jpeg',
+                  data: base64Data
+                }
+              }
+            ]
+          }],
+          generationConfig: { temperature: 0 }
+        };
+
+        const data = await callBestGeminiModel(geminiApiKey, payload);
+
+        const aiText = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text) || '';
+        const nums = aiText
+          .split(/[,;\r\n]+/)
+          .map(x => parseInt(x.replace(/[^\d]/g, ''), 10))
+          .filter(n => Number.isFinite(n) && n > 0);
+
+        ocrProgressBar.style.width = '100%';
+        if (nums.length > 0) {
+          syncFromVnd(nums[0]);
+          feedbackTitle.textContent = `AI прочита: ${formatIntDots(nums[0])} ₫`;
+          ocrStatusText.textContent = `Точно прочитано со AI: ${formatIntDots(nums[0])} ₫`;
+
+          if (nums.length > 1) {
+            candidateChips.innerHTML = '';
+            candidateChips.classList.remove('hidden');
+            nums.slice(0, 6).forEach((p) => {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-xs font-bold text-amber-300 transition tabular-nums';
+              chip.textContent = `${formatIntDots(p)} ₫`;
+              chip.addEventListener('click', () => {
+                syncFromVnd(p);
+                feedbackTitle.textContent = `Избрано: ${formatIntDots(p)} ₫`;
+              });
+              candidateChips.appendChild(chip);
+            });
+          }
+        } else {
+          feedbackTitle.textContent = 'AI не пронајде цена';
+          ocrStatusText.textContent = `AI одговор: "${aiText.slice(0, 40)}"`;
+        }
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'Непозната грешка';
+        feedbackTitle.textContent = 'AI грешка';
+        ocrProgressBar.style.width = '100%';
+        ocrStatusText.textContent = `AI не успеа (${msg}). Отвори преку GitHub Pages или провери клуч.`;
+      }
+    }
+
+    const testGeminiKeyBtn = document.getElementById('testGeminiKeyBtn');
+    testGeminiKeyBtn.addEventListener('click', async () => {
+      const key = geminiKeyInput.value.trim();
+      if (!key) {
+        geminiKeyStatus.textContent = 'Внеси клуч прво.';
+        geminiKeyStatus.className = 'text-[11px] text-rose-400 font-semibold';
+        return;
+      }
+      geminiKeyStatus.textContent = 'Се тестира клучот...';
+      geminiKeyStatus.className = 'text-[11px] text-amber-300 font-semibold';
+      try {
+        const testPayload = { contents: [{ parts: [{ text: 'Reply OK' }] }] };
+        await callBestGeminiModel(key, testPayload);
+        geminiApiKey = key;
+        persistGeminiKey(key);
+        updateAiStatusUI();
+        geminiKeyStatus.textContent = '✓ Клучот работи и е зачуван!';
+        geminiKeyStatus.className = 'text-[11px] text-emerald-400 font-semibold';
+      } catch (err) {
+        const msg = err && err.message ? err.message : 'Грешка';
+        geminiKeyStatus.textContent = `Грешка: ${msg}`;
+        geminiKeyStatus.className = 'text-[11px] text-rose-400 font-semibold';
+      }
+    });
+
+    cameraInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      lastScannedFile = file;
+      openCropModalForFile(file);
+    });
+
+    // =========================================================================
+    // EXCHANGE RATE MODAL & LIVE FETCH
+    // =========================================================================
+    function openSettingsModal() {
+      rateMkdInput.value = (rates.vndToMkd * 1000000).toFixed(2);
+      rateEurInput.value = (rates.vndToEur * 1000000).toFixed(2);
+      geminiKeyInput.value = geminiApiKey;
+      updateAiStatusUI();
+      rateModal.classList.remove('hidden');
+    }
+
+    rateBtn.addEventListener('click', () => {
+      lockPasswordInput.value = '';
+      lockErrorText.classList.add('hidden');
+      lockScreen.classList.remove('hidden');
+      setTimeout(() => lockPasswordInput.focus(), 50);
+    });
+
+    closeRateModalBtn.addEventListener('click', () => {
+      rateModal.classList.add('hidden');
+    });
+
+    saveRateBtn.addEventListener('click', () => {
+      geminiApiKey = geminiKeyInput.value.trim();
+      persistGeminiKey(geminiApiKey);
+      updateAiStatusUI();
+      const mkdPerM = parseFloat(rateMkdInput.value);
+      const eurPerM = parseFloat(rateEurInput.value);
+      if (mkdPerM > 0 && eurPerM > 0) {
+        rates.vndToMkd = mkdPerM / 1000000;
+        rates.vndToEur = eurPerM / 1000000;
+        rates.updatedAt = new Date().toLocaleDateString('mk-MK');
+        try {
+          localStorage.setItem('vnd_konverter_rates_v1', JSON.stringify(rates));
+        } catch (e) {}
+        updateRateSummary();
+        syncFromVnd(currentVnd);
+        rateModal.classList.add('hidden');
+      }
+    });
+
+    fetchLiveRateBtn.addEventListener('click', async () => {
+      fetchLiveRateBtn.textContent = 'Се вчитува...';
+      fetchLiveRateBtn.disabled = true;
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/VND');
+        const data = await res.json();
+        if (data && data.rates && data.rates.MKD && data.rates.EUR) {
+          rates.vndToMkd = data.rates.MKD;
+          rates.vndToEur = data.rates.EUR;
+          rates.updatedAt = new Date().toLocaleDateString('mk-MK') + ' (во живо)';
+          rateMkdInput.value = (rates.vndToMkd * 1000000).toFixed(2);
+          rateEurInput.value = (rates.vndToEur * 1000000).toFixed(2);
+          try {
+            localStorage.setItem('vnd_konverter_rates_v1', JSON.stringify(rates));
+          } catch (e) {}
+          updateRateSummary();
+          syncFromVnd(currentVnd);
+          rateStatusDot.classList.remove('bg-amber-400');
+          rateStatusDot.classList.add('bg-emerald-400');
+        }
+      } catch (e) {
+        rateStatusDot.classList.remove('bg-emerald-400');
+        rateStatusDot.classList.add('bg-amber-400');
+      } finally {
+        fetchLiveRateBtn.textContent = 'Освежи курс';
+        fetchLiveRateBtn.disabled = false;
+      }
+    });
+
+    // Password lock screen (123456)
+    const lockScreen = document.getElementById('lockScreen');
+    const lockPasswordInput = document.getElementById('lockPasswordInput');
+    const lockErrorText = document.getElementById('lockErrorText');
+    const unlockBtn = document.getElementById('unlockBtn');
+
+    const cancelLockBtn = document.getElementById('cancelLockBtn');
+    cancelLockBtn.addEventListener('click', () => {
+      lockScreen.classList.add('hidden');
+    });
+
+    function tryUnlock() {
+      if (lockPasswordInput.value === '123456') {
+        lockErrorText.classList.add('hidden');
+        lockScreen.classList.add('hidden');
+        openSettingsModal();
+      } else {
+        lockErrorText.classList.remove('hidden');
+      }
+    }
+
+    lockPasswordInput.addEventListener('input', () => {
+      lockErrorText.classList.add('hidden');
+      if (lockPasswordInput.value === '123456') {
+        tryUnlock();
+      }
+    });
+    lockPasswordInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryUnlock();
+    });
+    unlockBtn.addEventListener('click', tryUnlock);
+
+    // Initialize UI
+    updateRateSummary();
+    syncFromVnd(0);
+  </script>
+</body>
+</html>
