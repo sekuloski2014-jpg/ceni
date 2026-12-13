@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Виетнамски Донги (VND) во Денари (MKD) и Евра (EUR)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .zoom-boost .vnd-digits {
+      font-size: clamp(3rem, 9vw, 5.5rem);
+    }
+    .zoom-boost .out-digits {
+      font-size: clamp(3rem, 8vw, 5rem);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col transition-colors duration-200" id="appBody">
+
+  <!-- Header -->
+  <header class="w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 font-black text-lg">
+        ₫
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Донги во Денари и Евра</h1>
+        <p class="text-xs text-slate-400" id="rateSubtitle">1 EUR = 28.235 VND • 1 EUR = 61,60 MKD</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="btnZoom" type="button" title="Зголеми бројки"
+        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="zoom-in" class="w-4 h-4 text-amber-400"></i>
+        <span>Поголемо</span>
+      </button>
+      <button id="btnRateSettings" type="button" title="Подеси курс"
+        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-400"></i>
+        <span>Курс</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Status Banner -->
+  <div class="w-full max-w-4xl mx-auto px-4">
+    <div id="statusBanner" class="hidden mt-1 px-4 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border">
+      <span id="statusText"></span>
+      <button id="btnCloseStatus" type="button" class="opacity-70 hover:opacity-100" aria-label="Затвори порака">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CENTRAL DISPLAY -->
+  <main class="w-full max-w-4xl mx-auto px-4 py-3 flex-1 flex flex-col gap-4">
+
+    <section class="rounded-3xl bg-slate-900 border border-slate-800 p-5 sm:p-7 shadow-2xl">
+      <!-- VND Input Display -->
+      <div class="text-center pb-5 border-b border-slate-800/80">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
+          <span>🇻🇳 Виетнамски донги (VND)</span>
+          <span id="inputSourceBadge" class="hidden px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] normal-case font-semibold"></span>
+        </div>
+
+        <div class="flex items-center justify-center gap-2 sm:gap-3">
+          <input id="vndDirectInput" type="text" inputmode="numeric" aria-label="Износ во донги"
+            value="170.000"
+            class="vnd-digits w-full max-w-md text-center bg-transparent border-b-2 border-slate-700/60 focus:border-amber-400 focus:outline-none text-4xl sm:text-6xl font-black tracking-tight tabular-nums text-white transition" />
+          <span class="vnd-digits text-3xl sm:text-5xl font-black text-amber-400 select-none">₫</span>
+        </div>
+
+        <!-- Quick Presets -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          <button type="button" data-val="10000" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-bold tabular-nums transition">10.000</button>
+          <button type="button" data-val="20000" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-bold tabular-nums transition">20.000</button>
+          <button type="button" data-val="50000" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-bold tabular-nums transition">50.000</button>
+          <button type="button" data-val="100000" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-bold tabular-nums transition">100.000</button>
+          <button type="button" data-val="170000" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-bold tabular-nums transition">170.000</button>
+          <button type="button" data-val="200000" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-bold tabular-nums transition">200.000</button>
+          <button type="button" data-val="500000" class="preset-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-500/20 hover:text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-bold tabular-nums transition">500.000</button>
+        </div>
+      </div>
+
+      <!-- TWO HUGE OUTPUT CARDS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-5">
+        <!-- MKD Card -->
+        <div class="rounded-2xl bg-emerald-950/50 border-2 border-emerald-500/40 p-5 sm:p-6 flex flex-col items-center justify-center text-center shadow-lg">
+          <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-300 mb-1">🇲🇰 Македонски Денари</span>
+          <div class="flex items-baseline justify-center gap-2">
+            <span id="mkdOutput" class="out-digits text-5xl sm:text-6xl font-black tabular-nums text-emerald-300 leading-none">370,86</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-emerald-400">ден.</span>
+          </div>
+          <span id="mkdRoundedNote" class="text-xs text-emerald-200/70 mt-2 font-medium">≈ 371 денари</span>
+        </div>
+
+        <!-- EUR Card -->
+        <div class="rounded-2xl bg-sky-950/50 border-2 border-sky-500/40 p-5 sm:p-6 flex flex-col items-center justify-center text-center shadow-lg">
+          <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-sky-300 mb-1">🇪🇺 Евра</span>
+          <div class="flex items-baseline justify-center gap-2">
+            <span id="eurOutput" class="out-digits text-5xl sm:text-6xl font-black tabular-nums text-sky-300 leading-none">6,02</span>
+            <span class="text-2xl sm:text-3xl font-extrabold text-sky-400">€</span>
+          </div>
+          <span id="eurUnitNote" class="text-xs text-sky-200/70 mt-2 font-medium">10.000 ₫ = 0,35 €</span>
+        </div>
+      </div>
+
+      <!-- PHOTO / CAMERA ACTION BUTTONS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+        <!-- Live Camera Button -->
+        <button id="btnOpenCamera" type="button"
+          class="py-4 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-black text-lg flex items-center justify-center gap-3 shadow-lg shadow-amber-500/20 transition">
+          <i data-lucide="camera" class="w-6 h-6"></i>
+          <span>Сликај цена</span>
+        </button>
+
+        <!-- Direct Mobile Camera / Gallery File Input -->
+        <label for="photoFileInput"
+          class="cursor-pointer py-4 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-black text-lg flex items-center justify-center gap-3 shadow-lg shadow-indigo-600/20 transition">
+          <i data-lucide="image-plus" class="w-6 h-6"></i>
+          <span>Одбери слика</span>
+          <input id="photoFileInput" type="file" accept="image/*" capture="environment" class="hidden" />
+        </label>
+      </div>
+
+      <div class="mt-2.5 flex justify-end px-1">
+        <button id="btnTestOcrSample" type="button" class="text-xs text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-2">
+          Тестирај скенер (слика со 170 000)
+        </button>
+      </div>
+
+      <!-- OCR Scan Result Panel -->
+      <div id="scanPanel" class="hidden mt-4 rounded-2xl bg-slate-800/70 border border-slate-700 p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Скенирана цена (VND)</span>
+          <button id="btnHideScan" type="button" class="text-slate-400 hover:text-white text-xs">Затвори</button>
+        </div>
+        <div id="ocrProgressWrap" class="hidden mb-3">
+          <div class="flex justify-between text-xs text-slate-300 mb-1">
+            <span>Читање цифри од сликата...</span>
+            <span id="ocrProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+            <div id="ocrProgressBar" class="h-full bg-amber-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+          <img id="ocrPreviewImg" alt="Слика од цена" class="hidden w-28 h-20 object-cover rounded-xl border border-slate-600 shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p id="scanResultText" class="text-sm text-slate-200 break-words"></p>
+            <div id="detectedPricesWrap" class="mt-2 flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Keypad + History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Touch Keypad -->
+      <section class="lg:col-span-7 rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-5">
+        <div class="grid grid-cols-4 gap-2.5">
+          <button type="button" data-key="7" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">7</button>
+          <button type="button" data-key="8" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">8</button>
+          <button type="button" data-key="9" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">9</button>
+          <button type="button" data-key="BACK" class="kp-btn py-4 rounded-2xl bg-slate-800/80 hover:bg-rose-500/20 text-rose-400 text-xl font-bold flex items-center justify-center transition" aria-label="Избриши цифра">
+            <i data-lucide="delete" class="w-6 h-6"></i>
+          </button>
+
+          <button type="button" data-key="4" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">4</button>
+          <button type="button" data-key="5" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">5</button>
+          <button type="button" data-key="6" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">6</button>
+          <button type="button" data-key="CLEAR" class="kp-btn py-4 rounded-2xl bg-slate-800/80 hover:bg-amber-500/20 text-amber-400 text-xl font-extrabold transition">C</button>
+
+          <button type="button" data-key="1" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">1</button>
+          <button type="button" data-key="2" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">2</button>
+          <button type="button" data-key="3" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">3</button>
+          <button type="button" data-key="000" class="kp-btn row-span-2 py-4 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xl font-black tabular-nums transition">.000</button>
+
+          <button type="button" data-key="0" class="kp-btn col-span-2 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-2xl font-bold tabular-nums transition">0</button>
+          <button type="button" data-key="00" class="kp-btn py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-xl font-bold tabular-nums transition">00</button>
+        </div>
+      </section>
+
+      <!-- Recent History -->
+      <section class="lg:col-span-5 rounded-3xl bg-slate-900 border border-slate-800 p-4 sm:p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+            <i data-lucide="history" class="w-4 h-4"></i>
+            <span>Последни пресметки</span>
+          </h2>
+          <button id="btnClearHistory" type="button" class="text-xs text-slate-400 hover:text-rose-400 transition">Исчисти</button>
+        </div>
+        <div id="historyList" class="flex-1 flex flex-col gap-2 max-h-64 overflow-y-auto pr-1">
+          <p class="text-sm text-slate-500 text-center py-6">Нема зачувани пресметки.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Camera Modal -->
+  <div id="cameraModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-700 overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="camera" class="w-5 h-5 text-amber-400"></i>
+          <span>Насочи кон цената и сликај</span>
+        </h3>
+        <button id="btnCloseCamera" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="relative bg-black aspect-[4/3] flex items-center justify-center overflow-hidden">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div class="w-3/4 h-24 border-2 border-amber-400 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] flex items-end justify-center pb-1">
+            <span class="text-[11px] font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-md">Цената овде</span>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 flex items-center justify-between gap-3 bg-slate-900">
+        <button id="btnFallbackUpload" type="button" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">
+          Одбери од галерија
+        </button>
+        <button id="btnCaptureFrame" type="button" class="flex-1 py-3.5 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-base flex items-center justify-center gap-2">
+          <i data-lucide="aperture" class="w-5 h-5"></i>
+          <span>СЛИКАЈ СЕГА</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exchange Rate Settings Modal -->
+  <div id="rateModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold">Подесување на курс</h3>
+        <button id="btnCloseRateModal" type="button" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">1 EUR во Виетнамски донги (VND)</label>
+          <input id="inputEurToVnd" type="number" step="1" min="1"
+            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-400 mb-1">1 EUR во Македонски денари (MKD)</label>
+          <input id="inputEurToMkd" type="number" step="0.01" min="0.01"
+            class="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-lg focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <button id="btnFetchLiveRates" type="button"
+          class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Преземи актуелен курс онлајн</span>
+        </button>
+
+        <div class="flex gap-2 pt-2">
+          <button id="btnResetDefaultRates" type="button" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">
+            Стандарден курс
+          </button>
+          <button id="btnSaveRates" type="button" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm">
+            Зачувај
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="workCanvas" class="hidden"></canvas>
+
+  <script>
+    (function () {
+      const DEFAULT_RATES = {
+        eurToVnd: 28235,
+        eurToMkd: 61.595
+      };
+
+      const state = {
+        vnd: 170000,
+        eurToVnd: DEFAULT_RATES.eurToVnd,
+        eurToMkd: DEFAULT_RATES.eurToMkd,
+        history: [],
+        isZoomed: false,
+        cameraStream: null
+      };
+
+      try {
+        const savedRates = localStorage.getItem('vnd_calc_rates');
+        if (savedRates) {
+          const parsed = JSON.parse(savedRates);
+          if (parsed.eurToVnd > 0 && parsed.eurToMkd > 0) {
+            state.eurToVnd = parsed.eurToVnd;
+            state.eurToMkd = parsed.eurToMkd;
+          }
+        }
+        const savedHistory = localStorage.getItem('vnd_calc_history');
+        if (savedHistory) {
+          state.history = JSON.parse(savedHistory) || [];
+        }
+      } catch (e) {}
+
+      const el = {
+        body: document.getElementById('appBody'),
+        vndInput: document.getElementById('vndDirectInput'),
+        mkdOutput: document.getElementById('mkdOutput'),
+        eurOutput: document.getElementById('eurOutput'),
+        mkdRoundedNote: document.getElementById('mkdRoundedNote'),
+        eurUnitNote: document.getElementById('eurUnitNote'),
+        rateSubtitle: document.getElementById('rateSubtitle'),
+        inputSourceBadge: document.getElementById('inputSourceBadge'),
+        statusBanner: document.getElementById('statusBanner'),
+        statusText: document.getElementById('statusText'),
+        btnCloseStatus: document.getElementById('btnCloseStatus'),
+        scanPanel: document.getElementById('scanPanel'),
+        scanResultText: document.getElementById('scanResultText'),
+        detectedPricesWrap: document.getElementById('detectedPricesWrap'),
+        ocrProgressWrap: document.getElementById('ocrProgressWrap'),
+        ocrProgressPct: document.getElementById('ocrProgressPct'),
+        ocrProgressBar: document.getElementById('ocrProgressBar'),
+        ocrPreviewImg: document.getElementById('ocrPreviewImg'),
+        btnHideScan: document.getElementById('btnHideScan'),
+        historyList: document.getElementById('historyList'),
+        btnClearHistory: document.getElementById('btnClearHistory'),
+        btnZoom: document.getElementById('btnZoom'),
+        btnRateSettings: document.getElementById('btnRateSettings'),
+        rateModal: document.getElementById('rateModal'),
+        btnCloseRateModal: document.getElementById('btnCloseRateModal'),
+        inputEurToVnd: document.getElementById('inputEurToVnd'),
+        inputEurToMkd: document.getElementById('inputEurToMkd'),
+        btnFetchLiveRates: document.getElementById('btnFetchLiveRates'),
+        btnResetDefaultRates: document.getElementById('btnResetDefaultRates'),
+        btnSaveRates: document.getElementById('btnSaveRates'),
+        btnOpenCamera: document.getElementById('btnOpenCamera'),
+        cameraModal: document.getElementById('cameraModal'),
+        btnCloseCamera: document.getElementById('btnCloseCamera'),
+        cameraVideo: document.getElementById('cameraVideo'),
+        btnCaptureFrame: document.getElementById('btnCaptureFrame'),
+        btnFallbackUpload: document.getElementById('btnFallbackUpload'),
+        photoFileInput: document.getElementById('photoFileInput'),
+        btnTestOcrSample: document.getElementById('btnTestOcrSample'),
+        workCanvas: document.getElementById('workCanvas')
+      };
+
+      function fmtInt(num) {
+        return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function fmtDec(num, decimals = 2) {
+        if (!isFinite(num)) return '0,00';
+        const fixed = num.toFixed(decimals);
+        const parts = fixed.split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return parts.join(',');
+      }
+
+      function showStatus(msg, type = 'info') {
+        el.statusText.textContent = msg;
+        el.statusBanner.className = 'mt-1 px-4 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between gap-3 border';
+        if (type === 'error') {
+          el.statusBanner.classList.add('bg-rose-950/80', 'border-rose-500/50', 'text-rose-200');
+        } else if (type === 'success') {
+          el.statusBanner.classList.add('bg-emerald-950/80', 'border-emerald-500/50', 'text-emerald-200');
+        } else {
+          el.statusBanner.classList.add('bg-amber-950/80', 'border-amber-500/50', 'text-amber-200');
+        }
+        el.statusBanner.classList.remove('hidden');
+      }
+
+      function hideStatus() {
+        el.statusBanner.classList.add('hidden');
+      }
+
+      function convertValues(vnd) {
+        const safeVnd = Math.max(0, Number(vnd) || 0);
+        const eur = state.eurToVnd > 0 ? safeVnd / state.eurToVnd : 0;
+        const mkd = eur * state.eurToMkd;
+        return { vnd: safeVnd, eur, mkd };
+      }
+
+      function renderConversion(sourceLabel = '') {
+        const { vnd, eur, mkd } = convertValues(state.vnd);
+        el.vndInput.value = fmtInt(vnd);
+        el.mkdOutput.textContent = fmtDec(mkd, 2);
+        el.eurOutput.textContent = fmtDec(eur, 2);
+        el.mkdRoundedNote.textContent = `≈ ${fmtInt(Math.round(mkd))} денари`;
+        const tenK = convertValues(10000);
+        el.eurUnitNote.textContent = `10.000 ₫ = ${fmtDec(tenK.eur, 2)} € (${fmtDec(tenK.mkd, 1)} ден.)`;
+        el.rateSubtitle.textContent = `1 EUR = ${fmtInt(state.eurToVnd)} VND • 1 EUR = ${fmtDec(state.eurToMkd, 2)} MKD`;
+
+        if (sourceLabel) {
+          el.inputSourceBadge.textContent = sourceLabel;
+          el.inputSourceBadge.classList.remove('hidden');
+        } else {
+          el.inputSourceBadge.classList.add('hidden');
+        }
+      }
+
+      function setVndAmount(amount, source = 'Рачно', addToHist = true) {
+        const clean = Math.max(0, Math.round(Number(amount) || 0));
+        state.vnd = clean;
+        renderConversion(source === 'Рачно' ? '' : source);
+
+        if (addToHist && clean > 0) {
+          const { mkd, eur } = convertValues(clean);
+          const entry = {
+            vnd: clean,
+            mkd,
+            eur,
+            source,
+            time: new Date().toLocaleTimeString('mk-MK', { hour: '2-digit', minute: '2-digit' })
+          };
+          if (!state.history.length || state.history[0].vnd !== clean || state.history[0].source !== source) {
+            state.history.unshift(entry);
+            state.history = state.history.slice(0, 15);
+            try {
+              localStorage.setItem('vnd_calc_history', JSON.stringify(state.history));
+            } catch (e) {}
+            renderHistory();
+          }
+        }
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          el.historyList.innerHTML = '<p class="text-sm text-slate-500 text-center py-6">Нема зачувани пресметки.</p>';
+          return;
+        }
+        el.historyList.innerHTML = state.history.map((item, idx) => `
+          <button type="button" data-hist-idx="${idx}"
+            class="hist-item w-full text-left px-3.5 py-2.5 rounded-2xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 flex items-center justify-between gap-2 transition">
+            <div>
+              <div class="font-bold text-sm text-white tabular-nums">${fmtInt(item.vnd)} ₫</div>
+              <div class="text-[11px] text-slate-400">${item.source} • ${item.time}</div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="font-extrabold text-sm text-emerald-400">${fmtDec(item.mkd, 1)} ден.</div>
+              <div class="text-xs text-sky-400 font-semibold">${fmtDec(item.eur, 2)} €</div>
+            </div>
+          </button>
+        `).join('');
+
+        document.querySelectorAll('.hist-item').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = state.history[Number(btn.dataset.histIdx)];
+            if (item) setVndAmount(item.vnd, item.source, false);
+          });
+        });
+      }
+
+      // --- DIRECT INPUT & KEYPAD ---
+      el.vndInput.addEventListener('input', (e) => {
+        const raw = e.target.value.replace(/[^\d]/g, '');
+        const num = raw ? parseInt(raw, 10) : 0;
+        state.vnd = num;
+        const { eur, mkd } = convertValues(num);
+        el.mkdOutput.textContent = fmtDec(mkd, 2);
+        el.eurOutput.textContent = fmtDec(eur, 2);
+        el.mkdRoundedNote.textContent = `≈ ${fmtInt(Math.round(mkd))} денари`;
+      });
+
+      el.vndInput.addEventListener('blur', () => {
+        setVndAmount(state.vnd, 'Рачно', state.vnd > 0);
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setVndAmount(Number(btn.dataset.val), 'Брз избор', true);
+        });
+      });
+
+      document.querySelectorAll('.kp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.key;
+          let str = state.vnd.toString();
+          if (key === 'CLEAR') {
+            str = '0';
+          } else if (key === 'BACK') {
+            str = str.length > 1 ? str.slice(0, -1) : '0';
+          } else if (key === '000' || key === '00') {
+            str = (state.vnd === 0 ? '0' : str + key);
+          } else {
+            str = (state.vnd === 0 ? key : str + key);
+          }
+          if (str.length > 11) str = str.slice(0, 11);
+          const val = parseInt(str, 10) || 0;
+          setVndAmount(val, 'Тастатура', false);
+        });
+      });
+
+      // --- CAMERA & OCR PHOTO SCANNER ---
+      let ocrWorkerPromise = null;
+
+      async function getOcrWorker(onProgress) {
+        if (!ocrWorkerPromise) {
+          ocrWorkerPromise = (async () => {
+            const worker = await Tesseract.createWorker('eng', 1, {
+              workerBlobURL: true,
+              logger: (info) => {
+                if (typeof onProgress === 'function') onProgress(info);
+              }
+            });
+            await worker.setParameters({
+              tessedit_char_whitelist: '0123456789.,kKđĐdDvVnN '
+            });
+            return worker;
+          })();
+        }
+        return ocrWorkerPromise;
+      }
+
+      function preprocessImageForOcr(imageUrl) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 1100;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const scale = maxDim / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = el.workCanvas;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              let c = (gray - 128) * 1.65 + 128;
+              c = c < 0 ? 0 : (c > 255 ? 255 : c);
+              d[i] = d[i + 1] = d[i + 2] = c;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => reject(new Error('Image load failed'));
+          img.src = imageUrl;
+        });
+      }
+
+      function extractVietnamesePrices(ocrText) {
+        // Merge ALL space-separated digit groups on the same line: "1 7 0 0 0 0" -> "170000", "170 000" -> "170000"
+        const lines = ocrText.split(/\r?\n/);
+        const candidates = [];
+
+        for (const line of lines) {
+          const normalized = line
+            .replace(/(\d)[.,]\s+(?=\d)/g, '$1.')
+            .replace(/(\d)\s+(?=\d)/g, '$1');
+
+          const regex = /(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|к|đ|d|vnd)?/gi;
+          let m;
+          while ((m = regex.exec(normalized)) !== null) {
+            const rawNum = m[1];
+            const suffix = (m[2] || '').toLowerCase();
+            let val = 0;
+
+            if (suffix === 'k' || suffix === 'к') {
+              val = Math.round(parseFloat(rawNum.replace(',', '.')) * 1000);
+            } else if (/[.,]\d{3}$/.test(rawNum)) {
+              val = parseInt(rawNum.replace(/[.,]/g, ''), 10);
+            } else {
+              val = Math.round(parseFloat(rawNum.replace(',', '.')));
+            }
+
+            if (val >= 1 && val <= 1000000000 && !candidates.includes(val)) {
+              candidates.push(val);
+            }
+          }
+        }
+        candidates.sort((a, b) => b - a);
+        return candidates;
+      }
+
+      async function runOcrOnImageSource(imageUrl) {
+        el.scanPanel.classList.remove('hidden');
+        el.ocrPreviewImg.src = imageUrl;
+        el.ocrPreviewImg.classList.remove('hidden');
+        el.ocrProgressWrap.classList.remove('hidden');
+        el.ocrProgressBar.style.width = '10%';
+        el.ocrProgressPct.textContent = '10%';
+        el.scanResultText.textContent = 'Подготовка и читање цифри од сликата...';
+        el.detectedPricesWrap.innerHTML = '';
+
+        if (typeof Tesseract === 'undefined') {
+          el.ocrProgressWrap.classList.add('hidden');
+          showStatus('Скенерот не можеше да се вчита. Проверете интернет конекција.', 'error');
+          return;
+        }
+
+        try {
+          const processedUrl = await preprocessImageForOcr(imageUrl);
+          el.ocrProgressBar.style.width = '30%';
+          el.ocrProgressPct.textContent = '30%';
+
+          const worker = await getOcrWorker((info) => {
+            if (info.status === 'recognizing text' && typeof info.progress === 'number') {
+              const pct = Math.max(35, Math.round(35 + info.progress * 65));
+              el.ocrProgressBar.style.width = `${pct}%`;
+              el.ocrProgressPct.textContent = `${pct}%`;
+            }
+          });
+
+          const { data: { text } } = await worker.recognize(processedUrl);
+
+          el.ocrProgressWrap.classList.add('hidden');
+          const prices = extractVietnamesePrices(text);
+
+          if (prices.length > 0) {
+            setVndAmount(prices[0], 'Слика', true);
+            el.scanResultText.innerHTML = `Скенирано: <span class="text-2xl font-black text-amber-300 tabular-nums">${fmtInt(prices[0])} ₫</span>`;
+            el.detectedPricesWrap.innerHTML = prices.map((p, i) => `
+              <button type="button" data-ocr-val="${p}"
+                class="ocr-chip px-3 py-1.5 rounded-xl text-xs font-bold tabular-nums border transition ${i === 0 ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-700 text-white border-slate-600 hover:bg-slate-600'}">
+                ${fmtInt(p)} ₫
+              </button>
+            `).join('');
+
+            document.querySelectorAll('.ocr-chip').forEach(chip => {
+              chip.addEventListener('click', () => {
+                setVndAmount(Number(chip.dataset.ocrVal), 'Слика', true);
+              });
+            });
+          } else {
+            el.scanResultText.textContent = 'Не се пронајдени читливи цифри на сликата. Сликајте поблиску и појасно до бројката.';
+          }
+        } catch (err) {
+          ocrWorkerPromise = null;
+          el.ocrProgressWrap.classList.add('hidden');
+          showStatus('Скенерот не успеа да ја прочита сликата. Обидете се повторно или внесете ја бројката рачно.', 'error');
+        }
+      }
+
+      async function openCameraModal() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          el.photoFileInput.click();
+          return;
+        }
+        el.cameraModal.classList.remove('hidden');
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          state.cameraStream = stream;
+          el.cameraVideo.srcObject = stream;
+        } catch (err) {
+          closeCameraModal();
+          el.photoFileInput.click();
+        }
+      }
+
+      function closeCameraModal() {
+        el.cameraModal.classList.add('hidden');
+        if (state.cameraStream) {
+          state.cameraStream.getTracks().forEach(t => t.stop());
+          state.cameraStream = null;
+        }
+        el.cameraVideo.srcObject = null;
+      }
+
+      el.btnOpenCamera.addEventListener('click', openCameraModal);
+      el.btnCloseCamera.addEventListener('click', closeCameraModal);
+      el.btnFallbackUpload.addEventListener('click', () => {
+        closeCameraModal();
+        el.photoFileInput.click();
+      });
+
+      el.btnCaptureFrame.addEventListener('click', () => {
+        const video = el.cameraVideo;
+        if (!video.videoWidth) return;
+        const canvas = el.workCanvas;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        closeCameraModal();
+        runOcrOnImageSource(dataUrl);
+      });
+
+      el.photoFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          runOcrOnImageSource(ev.target.result);
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      el.btnTestOcrSample.addEventListener('click', () => {
+        const canvas = el.workCanvas;
+        canvas.width = 480;
+        canvas.height = 200;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(0, 0, 480, 200);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(10, 10, 460, 180);
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText('PRICE / VND', 36, 62);
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = '900 68px sans-serif';
+        ctx.fillText('170 000', 36, 148);
+        const dataUrl = canvas.toDataURL('image/png');
+        runOcrOnImageSource(dataUrl);
+      });
+
+      // --- UI & RATE SETTINGS ---
+      el.btnHideScan.addEventListener('click', () => {
+        el.scanPanel.classList.add('hidden');
+      });
+
+      el.btnCloseStatus.addEventListener('click', hideStatus);
+
+      el.btnZoom.addEventListener('click', () => {
+        state.isZoomed = !state.isZoomed;
+        el.body.classList.toggle('zoom-boost', state.isZoomed);
+      });
+
+      el.btnClearHistory.addEventListener('click', () => {
+        state.history = [];
+        try {
+          localStorage.removeItem('vnd_calc_history');
+        } catch (e) {}
+        renderHistory();
+      });
+
+      el.btnRateSettings.addEventListener('click', () => {
+        el.inputEurToVnd.value = state.eurToVnd;
+        el.inputEurToMkd.value = state.eurToMkd;
+        el.rateModal.classList.remove('hidden');
+      });
+
+      el.btnCloseRateModal.addEventListener('click', () => {
+        el.rateModal.classList.add('hidden');
+      });
+
+      el.btnResetDefaultRates.addEventListener('click', () => {
+        el.inputEurToVnd.value = DEFAULT_RATES.eurToVnd;
+        el.inputEurToMkd.value = DEFAULT_RATES.eurToMkd;
+      });
+
+      el.btnSaveRates.addEventListener('click', () => {
+        const vndRate = parseFloat(el.inputEurToVnd.value);
+        const mkdRate = parseFloat(el.inputEurToMkd.value);
+        if (!(vndRate > 0) || !(mkdRate > 0)) {
+          showStatus('Внесете валидни позитивни броеви за курсот.', 'error');
+          return;
+        }
+        state.eurToVnd = vndRate;
+        state.eurToMkd = mkdRate;
+        try {
+          localStorage.setItem('vnd_calc_rates', JSON.stringify({ eurToVnd: vndRate, eurToMkd: mkdRate }));
+        } catch (e) {}
+        el.rateModal.classList.add('hidden');
+        renderConversion('');
+        showStatus('Курсот е успешно зачуван.', 'success');
+      });
+
+      el.btnFetchLiveRates.addEventListener('click', async () => {
+        el.btnFetchLiveRates.disabled = true;
+        el.btnFetchLiveRates.textContent = 'Се презема...';
+        try {
+          const res = await fetch('https://open.er-api.com/v6/latest/EUR');
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.rates && data.rates.VND && data.rates.MKD) {
+            el.inputEurToVnd.value = Math.round(data.rates.VND);
+            el.inputEurToMkd.value = Number(data.rates.MKD).toFixed(3);
+            showStatus('Преземен е актуелен курс! Кликнете „Зачувај“ за да го примените.', 'success');
+          } else {
+            throw new Error('Missing rates');
+          }
+        } catch (e) {
+          showStatus('Не можеше да се преземе онлајн курс во моментов. Можете да го внесете рачно.', 'error');
+        } finally {
+          el.btnFetchLiveRates.disabled = false;
+          el.btnFetchLiveRates.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i><span>Преземи актуелен курс онлајн</span>';
+          if (window.lucide) lucide.createIcons();
+        }
+      });
+
+      renderConversion('');
+      renderHistory();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
